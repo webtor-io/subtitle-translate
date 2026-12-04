@@ -9,6 +9,7 @@ import (
 
 const (
 	flagAPIKey            = "anthropic-api-key"
+	flagEffort            = "anthropic-effort"
 	flagOpenAIAPIKey      = "openai-api-key"
 	flagOpenAIBaseURL     = "openai-base-url"
 	flagModel             = "model"
@@ -21,6 +22,7 @@ const (
 func RegisterTranslatorFlags(f []cli.Flag) []cli.Flag {
 	return append(f,
 		cli.StringFlag{Name: flagAPIKey, Usage: "Anthropic API key; takes precedence over OpenAI", EnvVar: "ANTHROPIC_API_KEY"},
+		cli.StringFlag{Name: flagEffort, Usage: "Anthropic output_config.effort (low, medium, high, max); empty sends none, which Claude Haiku 4.5 requires", EnvVar: "ANTHROPIC_EFFORT"},
 		cli.StringFlag{Name: flagOpenAIAPIKey, Usage: "OpenAI API key; used when the Anthropic key is empty", EnvVar: "OPENAI_API_KEY"},
 		cli.StringFlag{Name: flagOpenAIBaseURL, Usage: "OpenAI API base URL", Value: "https://api.openai.com/v1", EnvVar: "OPENAI_BASE_URL"},
 		cli.StringFlag{Name: flagModel, Usage: "upstream model id; empty uses the configured provider default", EnvVar: "SUBTITLE_TRANSLATE_MODEL"},

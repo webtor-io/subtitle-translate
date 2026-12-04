@@ -299,9 +299,16 @@ by the new provider. `OPENAI_BASE_URL` can override the OpenAI endpoint.
 
 OpenAI uses the [Responses API](https://developers.openai.com/api/docs/guides/text)
 with `store=false`. Requests carry the same system prompt, dialogue context,
-glossary and numbered cues as Anthropic. OpenAI sampling uses model defaults
-(no explicit temperature); Anthropic retains temperature 0. Translation is
-still published progressively per batch for both file and live HLS sources.
+glossary and numbered cues as Anthropic. Neither provider gets an explicit
+temperature: OpenAI reasoning models and Claude 5.5 models reject one (until
+2026-12 Anthropic got 0). Translation is still published progressively per
+batch for both file and live HLS sources.
+
+Claude 5.5 models (`claude-haiku-5-5`) think by default and count the thinking
+against `--max-tokens`. `ANTHROPIC_EFFORT` (`--anthropic-effort`) sets
+`output_config.effort`; `low` keeps the thinking short and the live path's
+latency down. Leave it empty for Claude Haiku 4.5, which rejects the field. The
+reply is read by block type, so a leading thinking block is skipped.
 
 Both providers retry malformed or out-of-order numbered replies once, count
 usage from both attempts, classify token-limit truncation as `ErrTruncated`
@@ -355,6 +362,7 @@ GLOBAL OPTIONS:
    --host value                        listening host [$WEB_HOST]
    --port value                        http listening port (default: 8080) [$WEB_PORT]
    --anthropic-api-key value           Anthropic API key; takes precedence over OpenAI [$ANTHROPIC_API_KEY]
+   --anthropic-effort value            Anthropic output_config.effort (low, medium, high, max); empty sends none, which Claude Haiku 4.5 requires [$ANTHROPIC_EFFORT]
    --openai-api-key value              OpenAI API key; used when the Anthropic key is empty [$OPENAI_API_KEY]
    --openai-base-url value             OpenAI API base URL (default: "https://api.openai.com/v1") [$OPENAI_BASE_URL]
    --model value                       upstream model id; empty uses the configured provider default [$SUBTITLE_TRANSLATE_MODEL]

@@ -15,6 +15,7 @@ import (
 type AnthropicTranslator struct {
 	cl        anthropic.Client
 	model     string
+	effort    anthropic.OutputConfigEffort
 	timeout   time.Duration
 	maxTokens int64
 }
@@ -31,6 +32,7 @@ func NewAnthropicTranslator(c *cli.Context, opts ...option.RequestOption) *Anthr
 	return &AnthropicTranslator{
 		cl:        anthropic.NewClient(opts...),
 		model:     translatorModel(c, defaultAnthropicModel),
+		effort:    anthropic.OutputConfigEffort(strings.TrimSpace(c.String(flagEffort))),
 		timeout:   time.Duration(c.Int(flagUpstreamTimeout)) * time.Second,
 		maxTokens: int64(c.Int(flagMaxTokens)),
 	}
@@ -48,13 +50,20 @@ func (t *AnthropicTranslator) Translate(ctx context.Context, req BatchRequest) (
 func (t *AnthropicTranslator) call(ctx context.Context, system, user string, n int) ([]string, anthropic.StopReason, int64, int64, error) {
 	ctx, cancel := context.WithTimeout(ctx, t.timeout)
 	defer cancel()
-	resp, err := t.cl.Messages.New(ctx, anthropic.MessageNewParams{
-		Model:       anthropic.Model(t.model),
-		MaxTokens:   t.maxTokens,
-		System:      []anthropic.TextBlockParam{{Text: system}},
-		Messages:    []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(user))},
-		Temperature: anthropic.Float(0),
-	})
+	// No temperature: Claude 5.5 models answer 400 to any value but the
+	// default. They think by default, and the effort (empty for Claude Haiku
+	// 4.5, which rejects the field) keeps that short; the reply is read by
+	// block type below, so a leading thinking block is skipped.
+	params := anthropic.MessageNewParams{
+		Model:     anthropic.Model(t.model),
+		MaxTokens: t.maxTokens,
+		System:    []anthropic.TextBlockParam{{Text: system}},
+		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(user))},
+	}
+	if t.effort != "" {
+		params.OutputConfig.Effort = t.effort
+	}
+	resp, err := t.cl.Messages.New(ctx, params)
 	if err != nil {
 		return nil, "", 0, 0, errors.Wrap(err, "upstream request failed")
 	}

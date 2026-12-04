@@ -19,6 +19,7 @@ func testCtx(t *testing.T, key string) *cli.Context {
 	t.Helper()
 	set := flag.NewFlagSet("t", 0)
 	set.String(flagAPIKey, key, "")
+	set.String(flagEffort, "", "")
 	set.String(flagModel, "test-model", "")
 	set.Int(flagUpstreamTimeout, 5, "")
 	set.Int(flagMaxTokens, 512, "")
@@ -78,11 +79,32 @@ func TestTranslateParsesTextAndUsage(t *testing.T) {
 		t.Fatalf("calls=%d", *n)
 	}
 	body := (*bodies)[0]
-	if body["model"] != "test-model" || body["temperature"] != 0.0 {
+	if body["model"] != "test-model" {
 		t.Fatalf("body=%v", body)
+	}
+	// Claude 5.5 models reject a temperature, Claude Haiku 4.5 an effort.
+	for _, field := range []string{"temperature", "output_config"} {
+		if _, has := body[field]; has {
+			t.Fatalf("%s sent without being configured: %v", field, body)
+		}
 	}
 	if _, has := body["tools"]; has {
 		t.Fatal("must be a plain text call, no tools")
+	}
+}
+
+func TestTranslateSendsConfiguredEffort(t *testing.T) {
+	srv, _, bodies := fakeAPI(t, []string{"1: Olá"})
+	c := testCtx(t, "k")
+	if err := c.Set(flagEffort, "low"); err != nil {
+		t.Fatal(err)
+	}
+	tr := NewAnthropicTranslator(c, option.WithBaseURL(srv.URL))
+	if _, err := tr.Translate(context.Background(), BatchRequest{TargetLang: "pt", TargetName: "Portuguese", Lines: []string{"Hi"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := json.Marshal((*bodies)[0]["output_config"]); string(got) != `{"effort":"low"}` {
+		t.Fatalf("output_config = %s", got)
 	}
 }
 
