@@ -56,6 +56,32 @@ func TestParseMediaPlaylistRejectsMasterAndGarbage(t *testing.T) {
 	}
 }
 
+// A playlist can be a file from anybody's torrent: whatever address it names,
+// only the host it came from is asked.
+func TestParseMediaPlaylistRejectsSegmentOnAnotherHost(t *testing.T) {
+	const from = "https://edge.example/h/a.mkv~hls/s0.m3u8?token=T"
+	parse := func(segment string) (*MediaPlaylist, error) {
+		return ParseMediaPlaylist(from, []byte("#EXTM3U\n#EXTINF:4.0,\ns0-0.vtt\n#EXTINF:4.0,\n"+segment+"\n"))
+	}
+	for _, segment := range []string{
+		"http://10.0.0.1/s0-1.vtt",
+		"//10.0.0.1/s0-1.vtt",
+		"https://edge.example:8080/s0-1.vtt",
+		"https://edge.example@10.0.0.1/s0-1.vtt",
+		"https:s0-1.vtt",
+		"file:///s0-1.vtt",
+	} {
+		if p, err := parse(segment); err == nil {
+			t.Errorf("%s: accepted as %s", segment, p.Segments[1].URI)
+		}
+	}
+	for _, segment := range []string{"s0-1.vtt", "/h/s0-1.vtt", "https://edge.example/h/s0-1.vtt"} {
+		if _, err := parse(segment); err != nil {
+			t.Errorf("%s: %v", segment, err)
+		}
+	}
+}
+
 func TestKeyPathStripsSession(t *testing.T) {
 	cases := map[string]string{
 		"/a.mkv~hls/session/54269b3aaa44b7a7419a01301cd046dc/s0.m3u8": "/a.mkv~hls/s0.m3u8",
