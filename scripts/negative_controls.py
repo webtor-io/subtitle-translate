@@ -68,6 +68,8 @@ CONTROLS = [
      'Capacity: sourceCacheCapacity, StoreErrors: true})', 'TestDocForLoaderPanicIsErrorAndRetried$'),
     ('source-panic-stack-logged', 'web.go', 'if errors.As(err, &perr) {',
      'if errors.As(err, &perr) && false {', 'TestDocForLoaderPanicIsErrorAndRetried$'),
+    ('segment-host', 'hls_playlist.go', 'if abs.Host != base.Host {',
+     'if abs.Host != base.Host && false {', 'TestParseMediaPlaylistRejectsSegmentOnAnotherHost$'),
 ]
 
 
@@ -97,7 +99,7 @@ def run_control(control):
 
 def main():
     baseline = subprocess.run(
-        ['go', 'test', './services', '-run', 'TestConfiguredProvider|TestOpenAI|TestTranslate',
+        ['go', 'test', './services', '-run', 'TestConfiguredProvider|TestOpenAI|TestTranslate|TestParseMediaPlaylist',
          '-count=1', '-timeout=30s'], cwd=ROOT, capture_output=True, text=True,
     )
     if baseline.returncode:

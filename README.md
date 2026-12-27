@@ -144,6 +144,9 @@ the playlist, fetches the segments it has not seen, shifts their cues by
 a batch of `--batch-size` cues, or fewer once the oldest pending cue has waited
 `--live-batch-wait`.
 
+- **Segments are fetched only from the playlist's own host.** The playlist may
+  be a file inside a torrent, so its author must not choose what this service
+  connects to. A playlist that names another host is refused whole.
 - **A live source is identified by its URL without the query**: scheme, host
   and path. The transcoder session id lives in the path
   (`…~hls/session/<id>/s<N>.m3u8`), while the query carries things that change

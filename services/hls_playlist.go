@@ -76,6 +76,14 @@ func ParseMediaPlaylist(playlistURL string, data []byte) (*MediaPlaylist, error)
 				return nil, errors.Wrap(perr, "bad segment uri")
 			}
 			abs := base.ResolveReference(ref)
+			// The playlist may be a file from anybody's torrent, and this
+			// service can reach addresses its author cannot. The transcoder
+			// names its segments relative to the playlist, so another host
+			// is never ours. The address is not in the error: it may carry
+			// a token.
+			if abs.Host != base.Host {
+				return nil, errors.New("segment on another host")
+			}
 			p.Segments = append(p.Segments, SegmentRef{URI: abs.String(), Name: path.Base(abs.Path), Duration: pending})
 			pending = 0
 		}
